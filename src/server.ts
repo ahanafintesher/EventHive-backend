@@ -1,10 +1,11 @@
 import app from "./app";
 import pool from "./config/db";
 import config from "./config";
+import createUserTable from "./config/schema";
 
 const startServer = async () => {
   try {
-    await pool.query("SELECT 1");
+    await createUserTable();
 
     console.log("Database connected successfully!");
 
