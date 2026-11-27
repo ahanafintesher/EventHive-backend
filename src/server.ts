@@ -1,12 +1,13 @@
 import app from "./app";
 import pool from "./config/db";
 import config from "./config";
-import { createEventsTable, createUsersTable } from "./config/schema";
+import { createBookingsTables, createEventsTable, createUsersTable } from "./config/schema";
 
 const startServer = async () => {
   try {
     await createUsersTable();
     await createEventsTable();
+    await createBookingsTables();
 
     console.log("Database connected successfully!");
 

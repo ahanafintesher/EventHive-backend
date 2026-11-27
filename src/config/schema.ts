@@ -9,8 +9,8 @@ const createUsersTable = async () => {
     password VARCHAR(255) NOT NULL,
     role VARCHAR(255) NOT NULL DEFAULT 'attendee',
         CHECK (role IN ('attendee', 'organizer')),
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL
     
     );
     
@@ -35,8 +35,8 @@ const createEventsTable = async () => {
     available_seats INTEGER NOT NULL,
     price NUMERIC(10, 2) NOT NULL CHECK (price >= 0),
     organizer_id INTEGER NOT NULL REFERENCES users(id),
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
 
     CHECK(
         available_seats >= 0
@@ -50,4 +50,31 @@ const createEventsTable = async () => {
   console.log("Events table created successfully");
 };
 
-export { createUsersTable, createEventsTable };
+const createBookingsTables = async () => {
+  const query = `
+    CREATE TABLE IF NOT EXISTS bookings (
+    id SERIAL PRIMARY KEY,
+    event_id INTEGER NOT NULL
+    REFERENCES events(id) ON DELETE CASCADE,
+    attendee_id INTEGER NOT NULL
+    REFERENCES users(id),
+    tickets_booked INTEGER NOT NULL
+    CHECK (tickets_booked > 0),
+    total_price NUMERIC(10, 2) NOT NULL
+    CHECK (total_price >= 0),
+    status VARCHAR(20) NOT NULL DEFAULT 'confirmed'
+    CHECK (status IN('confirmed', 'cancelled')),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL
+    
+    );
+    
+    
+    `;
+
+    await pool.query(query);
+
+    console.log("Bookings table created succesfully");
+};
+
+export { createUsersTable, createEventsTable, createBookingsTables };
