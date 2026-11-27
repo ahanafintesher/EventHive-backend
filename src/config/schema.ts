@@ -1,6 +1,6 @@
 import pool from "./db";
 
-const createUserTable = async () => {
+const createUsersTable = async () => {
   const query = `
     CREATE TABLE IF NOT EXISTS users(
     id SERIAL PRIMARY KEY,
@@ -18,12 +18,12 @@ const createUserTable = async () => {
     
     `;
 
-    await pool.query(query)
-    console.log("User table created");
+  await pool.query(query);
+  console.log("User table created");
 };
 
-const createEventsTable = async()=>{
-    const query = `
+const createEventsTable = async () => {
+  const query = `
     CREATE TABLE IF NOT EXISTS events (
     id SERIAL PRIMARY KEY,
     title VARCHAR(255) NOT NULL,
@@ -31,12 +31,23 @@ const createEventsTable = async()=>{
     category VARCHAR(100) NOT NULL,
     date TIMESTAMP NOT NULL,
     location TEXT NOT NULL,
-    total_seats
-    
-    )
-    
-    
-    `
-}
+    total_seats INTEGER NOT NULL CHECK (total_seats > 0),
+    available_seats INTEGER NOT NULL,
+    price NUMERIC(10, 2) NOT NULL CHECK (price >= 0),
+    organizer_id INTEGER NOT NULL REFERENCES users(id),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
 
-export default createUserTable;
+    CHECK(
+        available_seats >= 0
+        AND available_seats <= total_seats
+    )
+    );
+    
+    
+    `;
+  await pool.query(query);
+  console.log("Events table created successfully");
+};
+
+export { createUsersTable, createEventsTable };
