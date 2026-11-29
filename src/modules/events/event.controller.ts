@@ -12,7 +12,12 @@ import sendResponse from "../../utils/response";
 
 const createEvent = async (req: Request, res: Response) => {
   try {
-    const result = await createEventIntoDB(req.body);
+    const eventData = {
+      ...req.body,
+      organizer_id: req.user!.id,
+    };
+
+    const result = await createEventIntoDB(eventData);
 
     sendResponse(res, {
       statusCode: 201,
@@ -92,8 +97,9 @@ const updateEvent = async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
 
-    const result = await updateEventIntoDB(Number(id), req.body);
+    const organizer_id = req.user!.id;
 
+    const result = await updateEventIntoDB(Number(id), organizer_id, req.body);
     if (!result) {
       sendResponse(res, {
         statusCode: 404,
@@ -124,7 +130,9 @@ const deleteEvent = async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
 
-    const result = await deleteEventFromDB(Number(id));
+    const organizer_id = req.user!.id;
+
+    const result = await deleteEventFromDB(Number(id), organizer_id);
 
     if (!result) {
       sendResponse(res, {

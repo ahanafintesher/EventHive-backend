@@ -80,7 +80,11 @@ const getSingleEventFromDB = async (id: number) => {
 };
 
 // Update Event
-const updateEventIntoDB = async (id: number, payload: IUpdateEvent) => {
+const updateEventIntoDB = async (
+  id: number,
+  organizer_id: number,
+  payload: IUpdateEvent,
+) => {
   const fields = Object.keys(payload);
 
   if (fields.length === 0) {
@@ -118,25 +122,51 @@ const updateEventIntoDB = async (id: number, payload: IUpdateEvent) => {
     setParts.push(`available_seats = $${values.length}`);
   }
 
-  values.push(id);
+  // Add Event ID and Organizer ID
+  values.push(id, organizer_id);
 
+  // Update Event with Ownership Check
   const result = await pool.query(
     `
       UPDATE events
       SET ${setParts.join(", ")},
           updated_at = CURRENT_TIMESTAMP
-      WHERE id = $${values.length}
+      WHERE id = $${values.length - 1}
+      AND organizer_id = $${values.length}
       RETURNING *
     `,
     values,
   );
 
+  if (result.rows.length === 0) {
+    throw new Error("Event not found or you are not the owner");
+  }
+
   return result.rows[0];
 };
 
 // Delete Event
-const deleteEventFromDB = async (id: number) => {
-  // Check confirmed bookings
+
+ // Delete Event
+const deleteEventFromDB = async (
+  id: number,
+  organizer_id: number,
+) => {
+  // Check Event Ownership
+  const eventResult = await pool.query(
+    `
+      SELECT id
+      FROM events
+      WHERE id = $1 AND organizer_id = $2
+    `,
+    [id, organizer_id],
+  );
+
+  if (eventResult.rows.length === 0) {
+    throw new Error("Event not found or you are not the owner");
+  }
+
+  // Check Confirmed Bookings
   const bookingResult = await pool.query(
     `
       SELECT id
@@ -155,10 +185,10 @@ const deleteEventFromDB = async (id: number) => {
   const result = await pool.query(
     `
       DELETE FROM events
-      WHERE id = $1
+      WHERE id = $1 AND organizer_id = $2
       RETURNING *
     `,
-    [id],
+    [id, organizer_id],
   );
 
   return result.rows[0];
@@ -169,5 +199,5 @@ export {
   getAllEventsFromDB,
   getSingleEventFromDB,
   updateEventIntoDB,
-  deleteEventFromDB
+  deleteEventFromDB,
 };

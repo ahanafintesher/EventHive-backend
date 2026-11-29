@@ -1,11 +1,12 @@
 import { Router } from "express";
 import { createEvent, deleteEvent, getAllEvents, getSingleEvent, updateEvent } from "./event.controller";
+import auth from "../../middlewares/auth.middleware";
 
 const router = Router();
 
 // create event route
 
-router.post("/", createEvent);
+router.post("/", auth("organizer"),createEvent);
 
 // get all events route
 
@@ -15,11 +16,11 @@ router.get("/", getAllEvents);
 router.get("/:id", getSingleEvent);
 
 // Update Event
-router.patch("/:id", updateEvent);
+router.patch("/:id", auth("organizer"),updateEvent);
 
 // delete event route
 
-router.delete("/:id", deleteEvent);
+router.delete("/:id", auth("organizer"),deleteEvent);
 
 
 export const eventRouter = router;

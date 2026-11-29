@@ -1,11 +1,20 @@
 import type { Request, Response } from "express";
-import { cancelBookingFromDB, createBookingIntoDB, getUserBookingsFromDB } from "./booking.service";
+import {
+  cancelBookingFromDB,
+  createBookingIntoDB,
+  getUserBookingsFromDB,
+} from "./booking.service";
 import sendResponse from "../../utils/response";
 
 // Create Booking Controller
 const createBooking = async (req: Request, res: Response) => {
   try {
-    const result = await createBookingIntoDB(req.body);
+    const bookingData = {
+      ...req.body,
+      attendee_id: req.user!.id,
+    };
+
+    const result = await createBookingIntoDB(bookingData);
 
     sendResponse(res, {
       statusCode: 201,
@@ -26,7 +35,7 @@ const createBooking = async (req: Request, res: Response) => {
 // Get User Bookings Controller
 const getUserBookings = async (req: Request, res: Response) => {
   try {
-    const attendee_id = Number(req.query.attendee_id);
+    const attendee_id = req.user!.id;
 
     const result = await getUserBookingsFromDB(attendee_id);
 
@@ -46,16 +55,14 @@ const getUserBookings = async (req: Request, res: Response) => {
   }
 };
 
+
 // Cancel Booking Controller
 const cancelBooking = async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
-    const attendee_id = Number(req.query.attendee_id);
+    const attendee_id = req.user!.id;
 
-    const result = await cancelBookingFromDB(
-      Number(id),
-      attendee_id
-    );
+    const result = await cancelBookingFromDB(Number(id), attendee_id);
 
     sendResponse(res, {
       statusCode: 200,
