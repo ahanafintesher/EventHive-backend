@@ -1,6 +1,7 @@
 import express from "express";
 import cors from "cors";
 import { authRouter } from "./modules/auth/auth.route";
+import { eventRouter } from "./modules/events/event.route";
 
 const app = express();
 
@@ -9,6 +10,9 @@ app.use(express.json());
 
 // Auth Routes
 app.use("/api/v1/auth", authRouter);
+
+// event routes
+app.use("/api/v1/events", eventRouter);
 
 app.get("/", (req, res) => {
   res.send("EventHive API is running!");
