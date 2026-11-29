@@ -1,7 +1,7 @@
 // create event controller
 
 import type { Request, Response } from "express";
-import { createEventIntoDB, getAllEventsFromDB, getSingleEventFromDB } from "./event.service";
+import { createEventIntoDB, getAllEventsFromDB, getSingleEventFromDB, updateEventIntoDB } from "./event.service";
 import sendResponse from "../../utils/response";
 
 const createEvent = async (req: Request, res: Response) => {
@@ -81,4 +81,39 @@ const getSingleEvent = async (req: Request, res: Response) => {
     });
   }
 };
-export { createEvent,getAllEvents, getSingleEvent };
+
+// Update Event Controller
+const updateEvent = async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params;
+
+    const result = await updateEventIntoDB(
+      Number(id),
+      req.body
+    );
+
+    if (!result) {
+      sendResponse(res, {
+        statusCode: 404,
+        success: false,
+        message: "Event not found",
+      });
+      return;
+    }
+
+    sendResponse(res, {
+      statusCode: 200,
+      success: true,
+      message: "Event updated successfully",
+      data: result,
+    });
+  } catch (error: any) {
+    sendResponse(res, {
+      statusCode: 500,
+      success: false,
+      message: error?.message || "Something went wrong",
+      error: error,
+    });
+  }
+};
+export { createEvent,getAllEvents, getSingleEvent, updateEvent };
