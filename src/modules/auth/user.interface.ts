@@ -1,5 +1,4 @@
-export type UserRole = "attendee" | "organizer";
-
+import type { UserRole } from "../../types";
 export interface IUser {
   id: number;
   name: string;

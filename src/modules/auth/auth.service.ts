@@ -3,7 +3,7 @@
 import pool from "../../config/db";
 import bcrypt from "bcrypt";
 import type { ICreateUser, IUser } from "./user.interface";
-
+import generateToken from "../../utils/jwt";
 const signupUserIntoDB = async (payload: ICreateUser) => {
   const { name, email, password, role } = payload;
 
@@ -69,9 +69,17 @@ const loginUserFromDB = async (payload: {
     throw new Error("Invalid email or password");
   }
 
+  const accessToken = generateToken({
+    id: user.id,
+    role: user.role,
+  });
+
   const { password: savedPassword, ...userWithoutPassword } = user;
 
-  return userWithoutPassword;
+  return {
+    token: accessToken,
+    user: userWithoutPassword,
+  };
 };
 
 export { signupUserIntoDB, loginUserFromDB };
