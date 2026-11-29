@@ -1,5 +1,5 @@
 import type { Request, Response } from "express";
-import { createBookingIntoDB } from "./booking.service";
+import { createBookingIntoDB, getUserBookingsFromDB } from "./booking.service";
 import sendResponse from "../../utils/response";
 
 // Create Booking Controller
@@ -23,4 +23,27 @@ const createBooking = async (req: Request, res: Response) => {
   }
 };
 
-export { createBooking };
+// Get User Bookings Controller
+const getUserBookings = async (req: Request, res: Response) => {
+  try {
+    const attendee_id = Number(req.query.attendee_id);
+
+    const result = await getUserBookingsFromDB(attendee_id);
+
+    sendResponse(res, {
+      statusCode: 200,
+      success: true,
+      message: "Bookings retrieved successfully",
+      data: result,
+    });
+  } catch (error: any) {
+    sendResponse(res, {
+      statusCode: 500,
+      success: false,
+      message: error?.message || "Something went wrong",
+      error,
+    });
+  }
+};
+
+export { createBooking, getUserBookings };
