@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { createEvent, getAllEvents, getSingleEvent, updateEvent } from "./event.controller";
+import { createEvent, deleteEvent, getAllEvents, getSingleEvent, updateEvent } from "./event.controller";
 
 const router = Router();
 
@@ -16,6 +16,10 @@ router.get("/:id", getSingleEvent);
 
 // Update Event
 router.patch("/:id", updateEvent);
+
+// delete event route
+
+router.delete("/:id", deleteEvent);
 
 
 export const eventRouter = router;

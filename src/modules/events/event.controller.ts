@@ -1,7 +1,13 @@
 // create event controller
 
 import type { Request, Response } from "express";
-import { createEventIntoDB, getAllEventsFromDB, getSingleEventFromDB, updateEventIntoDB } from "./event.service";
+import {
+  createEventIntoDB,
+  deleteEventFromDB,
+  getAllEventsFromDB,
+  getSingleEventFromDB,
+  updateEventIntoDB,
+} from "./event.service";
 import sendResponse from "../../utils/response";
 
 const createEvent = async (req: Request, res: Response) => {
@@ -23,7 +29,6 @@ const createEvent = async (req: Request, res: Response) => {
     });
   }
 };
-
 
 // get all events controller
 
@@ -87,10 +92,7 @@ const updateEvent = async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
 
-    const result = await updateEventIntoDB(
-      Number(id),
-      req.body
-    );
+    const result = await updateEventIntoDB(Number(id), req.body);
 
     if (!result) {
       sendResponse(res, {
@@ -116,4 +118,36 @@ const updateEvent = async (req: Request, res: Response) => {
     });
   }
 };
-export { createEvent,getAllEvents, getSingleEvent, updateEvent };
+
+// Delete Event Controller
+const deleteEvent = async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params;
+
+    const result = await deleteEventFromDB(Number(id));
+
+    if (!result) {
+      sendResponse(res, {
+        statusCode: 404,
+        success: false,
+        message: "Event not found",
+      });
+      return;
+    }
+
+    sendResponse(res, {
+      statusCode: 200,
+      success: true,
+      message: "Event deleted successfully",
+      data: result,
+    });
+  } catch (error: any) {
+    sendResponse(res, {
+      statusCode: 500,
+      success: false,
+      message: error?.message || "Something went wrong",
+      error,
+    });
+  }
+};
+export { createEvent, getAllEvents, getSingleEvent, updateEvent, deleteEvent };

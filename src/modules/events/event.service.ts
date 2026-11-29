@@ -73,17 +73,14 @@ const getSingleEventFromDB = async (id: number) => {
       JOIN users ON events.organizer_id = users.id
       WHERE events.id = $1
     `,
-    [id]
+    [id],
   );
 
   return result.rows[0];
 };
 
 // Update Event
-const updateEventIntoDB = async (
-  id: number,
-  payload: IUpdateEvent
-) => {
+const updateEventIntoDB = async (id: number, payload: IUpdateEvent) => {
   const fields = Object.keys(payload);
 
   if (fields.length === 0) {
@@ -106,7 +103,7 @@ const updateEventIntoDB = async (
         FROM bookings
         WHERE event_id = $1 AND status = 'confirmed'
       `,
-      [id]
+      [id],
     );
 
     const sold = Number(bookingResult.rows[0].sold);
@@ -114,9 +111,7 @@ const updateEventIntoDB = async (
     const availableSeats = payload.total_seats - sold;
 
     if (availableSeats < 0) {
-      throw new Error(
-        "Total seats cannot be less than confirmed tickets sold"
-      );
+      throw new Error("Total seats cannot be less than confirmed tickets sold");
     }
 
     values.push(availableSeats);
@@ -133,10 +128,46 @@ const updateEventIntoDB = async (
       WHERE id = $${values.length}
       RETURNING *
     `,
-    values
+    values,
   );
 
   return result.rows[0];
 };
 
-export { createEventIntoDB, getAllEventsFromDB, getSingleEventFromDB, updateEventIntoDB };
+// Delete Event
+const deleteEventFromDB = async (id: number) => {
+  // Check confirmed bookings
+  const bookingResult = await pool.query(
+    `
+      SELECT id
+      FROM bookings
+      WHERE event_id = $1 AND status = 'confirmed'
+      LIMIT 1
+    `,
+    [id],
+  );
+
+  if (bookingResult.rows.length > 0) {
+    throw new Error("Cannot delete event with confirmed bookings");
+  }
+
+  // Delete Event
+  const result = await pool.query(
+    `
+      DELETE FROM events
+      WHERE id = $1
+      RETURNING *
+    `,
+    [id],
+  );
+
+  return result.rows[0];
+};
+
+export {
+  createEventIntoDB,
+  getAllEventsFromDB,
+  getSingleEventFromDB,
+  updateEventIntoDB,
+  deleteEventFromDB
+};
