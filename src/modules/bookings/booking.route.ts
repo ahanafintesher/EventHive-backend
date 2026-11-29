@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { createBooking, getUserBookings } from "./booking.controller";
+import { cancelBooking, createBooking, getUserBookings } from "./booking.controller";
 
 const router = Router();
 
@@ -9,5 +9,9 @@ router.post("/", createBooking);
 
 // get user bookings
 router.get("/", getUserBookings);
+
+// cancel bookings route
+
+router.patch("/:id/cancel", cancelBooking);
 
 export const bookingRouter = router;
