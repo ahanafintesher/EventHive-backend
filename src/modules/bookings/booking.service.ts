@@ -1,0 +1,90 @@
+import pool from "../../config/db";
+import type { ICreateBooking } from "./booking.interface";
+
+// Create Booking
+const createBookingIntoDB = async (payload: ICreateBooking) => {
+  const { event_id, attendee_id, tickets_booked } = payload;
+
+  // Validate tickets
+  if (!Number.isInteger(tickets_booked) || tickets_booked <= 0) {
+    throw new Error("Tickets booked must be a positive integer");
+  }
+
+  const client = await pool.connect();
+
+  try {
+    await client.query("BEGIN");
+
+    // Find and lock the event
+    const eventResult = await client.query(
+      `
+        SELECT *
+        FROM events
+        WHERE id = $1
+        FOR UPDATE
+      `,
+      [event_id],
+    );
+
+    const event = eventResult.rows[0];
+
+    if (!event) {
+      throw new Error("Event not found");
+    }
+
+    // Prevent organizer from booking own event
+    if (event.organizer_id === attendee_id) {
+      throw new Error("Organizers cannot book their own events");
+    }
+
+    // Check event date
+    if (new Date(event.date).getTime() <= Date.now()) {
+      throw new Error("Cannot book an event that has already passed");
+    }
+
+    // Check available seats
+    if (event.available_seats < tickets_booked) {
+      throw new Error("Insufficient available seats");
+    }
+
+    // Decrease available seats
+    await client.query(
+      `
+        UPDATE events
+        SET available_seats = available_seats - $1,
+            updated_at = CURRENT_TIMESTAMP
+        WHERE id = $2
+      `,
+      [tickets_booked, event_id],
+    );
+
+    // Insert booking
+    const bookingResult = await client.query(
+      `
+    INSERT INTO bookings (
+      event_id,
+      attendee_id,
+      tickets_booked,
+      total_price,
+      status
+    )
+    SELECT id, $2, $3, price * ($3::integer), 'confirmed'
+    FROM events
+    WHERE id = $1
+    RETURNING *
+  `,
+      [event_id, attendee_id, tickets_booked],
+    );
+
+    await client.query("COMMIT");
+
+    return bookingResult.rows[0];
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+};
+
+export { createBookingIntoDB };
