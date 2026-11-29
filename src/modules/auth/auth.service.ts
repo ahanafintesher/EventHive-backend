@@ -1,8 +1,8 @@
 // signup
 
 import pool from "../../config/db";
-import type { ICreateUser, IUser } from "../users/user.interface";
 import bcrypt from "bcrypt";
+import type { ICreateUser, IUser } from "./user.interface";
 
 const signupUserIntoDB = async (payload: ICreateUser) => {
   const { name, email, password, role } = payload;

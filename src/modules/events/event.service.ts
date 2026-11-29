@@ -46,4 +46,17 @@ const createEventIntoDB = async (payload: ICreateEvent) => {
   return result.rows[0];
 };
 
-export { createEventIntoDB };
+// get all events
+
+const getAllEventsFromDB = async () => {
+  const result = await pool.query(
+    `
+    SELECT * FROM events
+    ORDER BY created_at DESC
+    
+    `,
+  );
+  return result.rows;
+};
+
+export { createEventIntoDB, getAllEventsFromDB };
