@@ -23,3 +23,13 @@ export interface ICreateEvent {
   price: number;
   organizer_id: number;
 }
+
+export interface IUpdateEvent {
+  title?: string;
+  description?: string;
+  category?: string;
+  date?: Date;
+  location?: string;
+  total_seats?: number;
+  price?: number;
+}

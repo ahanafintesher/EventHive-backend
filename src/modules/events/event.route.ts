@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { createEvent, getAllEvents } from "./event.controller";
+import { createEvent, getAllEvents, getSingleEvent } from "./event.controller";
 
 const router = Router();
 
@@ -10,5 +10,8 @@ router.post("/", createEvent);
 // get all events route
 
 router.get("/", getAllEvents);
+
+// Get Single Event
+router.get("/:id", getSingleEvent);
 
 export const eventRouter = router;

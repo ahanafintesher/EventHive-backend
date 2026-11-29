@@ -59,4 +59,24 @@ const getAllEventsFromDB = async () => {
   return result.rows;
 };
 
-export { createEventIntoDB, getAllEventsFromDB };
+// get single events
+
+// Get Single Event
+const getSingleEventFromDB = async (id: number) => {
+  const result = await pool.query(
+    `
+      SELECT
+        events.*,
+        users.name AS organizer_name,
+        users.email AS organizer_email
+      FROM events
+      JOIN users ON events.organizer_id = users.id
+      WHERE events.id = $1
+    `,
+    [id]
+  );
+
+  return result.rows[0];
+};
+
+export { createEventIntoDB, getAllEventsFromDB, getSingleEventFromDB };
