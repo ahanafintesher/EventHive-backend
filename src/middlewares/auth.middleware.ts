@@ -1,8 +1,7 @@
-
 import type { Request, Response, NextFunction } from "express";
 import jwt, { type JwtPayload } from "jsonwebtoken";
 import pool from "../config/db";
-import config from "../config";
+import config from "../config/env";
 import type { UserRole } from "../types";
 import sendResponse from "../utils/response";
 
@@ -12,7 +11,7 @@ const auth = (...roles: UserRole[]) => {
       // 1. Check if the token exists
       const token = req.headers.authorization;
 
-      if (!token) {
+      if (!token || !token.startsWith("Bearer ")) {
         return sendResponse(res, {
           statusCode: 401,
           success: false,
@@ -21,26 +20,30 @@ const auth = (...roles: UserRole[]) => {
       }
 
       // 2. Verify Token
-      const accessToken = token.replace("Bearer ", "");
+      const accessToken = token.split(" ")[1];
 
-      const decode = jwt.verify(
-        accessToken,
-        config.jwt_secret,
-      ) as JwtPayload;
+      if (!accessToken) {
+        return sendResponse(res, {
+          statusCode: 401,
+          success: false,
+          message: "Unauthorized access!!",
+        });
+      }
+
+      const decode = jwt.verify(accessToken, config.jwt_secret) as JwtPayload;
 
       // 3. Check if the user exists
-      const result = await pool.query(
-        "SELECT * FROM users WHERE id = $1",
-        [decode.id],
-      );
+      const result = await pool.query("SELECT * FROM users WHERE id = $1", [
+        decode.id,
+      ]);
 
       const user = result.rows[0];
 
       if (!user) {
         return sendResponse(res, {
-          statusCode: 404,
+          statusCode: 401,
           success: false,
-          message: "User not found!!",
+          message: "Unauthorized access!!",
         });
       }
 
@@ -58,6 +61,19 @@ const auth = (...roles: UserRole[]) => {
 
       next();
     } catch (error) {
+      // Handle Invalid or Expired Token
+      if (
+        error instanceof jwt.JsonWebTokenError ||
+        error instanceof jwt.TokenExpiredError ||
+        error instanceof jwt.NotBeforeError
+      ) {
+        return sendResponse(res, {
+          statusCode: 401,
+          success: false,
+          message: "Invalid or expired token",
+        });
+      }
+
       next(error);
     }
   };

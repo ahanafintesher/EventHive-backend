@@ -1,7 +1,7 @@
 import pool from "../../config/db";
 import type { ICreateEvent, IUpdateEvent } from "./event.interface";
 
-// create event
+// Create Event
 const createEventIntoDB = async (payload: ICreateEvent) => {
   const {
     title,
@@ -16,20 +16,19 @@ const createEventIntoDB = async (payload: ICreateEvent) => {
 
   const result = await pool.query(
     `
-    INSERT INTO events (
-    title,
-    description,
-    category,
-    date,
-    location,
-    total_seats,
-    available_seats,
-    price,
-    organizer_id)
-
-    
-    VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-    RETURNING *
+      INSERT INTO events (
+        title,
+        description,
+        category,
+        date,
+        location,
+        total_seats,
+        available_seats,
+        price,
+        organizer_id
+      )
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+      RETURNING *
     `,
     [
       title,
@@ -43,32 +42,45 @@ const createEventIntoDB = async (payload: ICreateEvent) => {
       organizer_id,
     ],
   );
+
   return result.rows[0];
 };
 
-// get all events
-
+// Get All Events
 const getAllEventsFromDB = async () => {
   const result = await pool.query(
     `
-    SELECT * FROM events
-    ORDER BY created_at DESC
-    
+      SELECT * FROM events
+      ORDER BY created_at DESC
     `,
   );
+
   return result.rows;
 };
 
-// get single events
 
-// Get Single Event
+// get single event
 const getSingleEventFromDB = async (id: number) => {
   const result = await pool.query(
     `
       SELECT
-        events.*,
-        users.name AS organizer_name,
-        users.email AS organizer_email
+        events.id,
+        events.title,
+        events.description,
+        events.category,
+        events.date,
+        events.location,
+        events.total_seats,
+        events.available_seats,
+        events.price,
+        events.organizer_id,
+        json_build_object(
+          'id', users.id,
+          'name', users.name,
+          'email', users.email
+        ) AS organizer,
+        events.created_at,
+        events.updated_at
       FROM events
       JOIN users ON events.organizer_id = users.id
       WHERE events.id = $1
@@ -87,8 +99,34 @@ const updateEventIntoDB = async (
 ) => {
   const fields = Object.keys(payload);
 
+  // Check Empty Payload
   if (fields.length === 0) {
-    throw new Error("At least one field is required to update");
+    const error: any = new Error("At least one field is required to update");
+    error.statusCode = 400;
+    throw error;
+  }
+
+  // Check Event Exists
+  const eventResult = await pool.query(
+    `
+      SELECT id, organizer_id
+      FROM events
+      WHERE id = $1
+    `,
+    [id],
+  );
+
+  if (eventResult.rows.length === 0) {
+    const error: any = new Error("Event not found");
+    error.statusCode = 404;
+    throw error;
+  }
+
+  // Check Event Ownership
+  if (eventResult.rows[0].organizer_id !== organizer_id) {
+    const error: any = new Error("You are not the owner of this event");
+    error.statusCode = 403;
+    throw error;
   }
 
   const values: unknown[] = [];
@@ -115,7 +153,11 @@ const updateEventIntoDB = async (
     const availableSeats = payload.total_seats - sold;
 
     if (availableSeats < 0) {
-      throw new Error("Total seats cannot be less than confirmed tickets sold");
+      const error: any = new Error(
+        "Total seats cannot be less than confirmed tickets sold",
+      );
+      error.statusCode = 400;
+      throw error;
     }
 
     values.push(availableSeats);
@@ -125,7 +167,7 @@ const updateEventIntoDB = async (
   // Add Event ID and Organizer ID
   values.push(id, organizer_id);
 
-  // Update Event with Ownership Check
+  // Update Event
   const result = await pool.query(
     `
       UPDATE events
@@ -138,32 +180,32 @@ const updateEventIntoDB = async (
     values,
   );
 
-  if (result.rows.length === 0) {
-    throw new Error("Event not found or you are not the owner");
-  }
-
   return result.rows[0];
 };
 
 // Delete Event
-
- // Delete Event
-const deleteEventFromDB = async (
-  id: number,
-  organizer_id: number,
-) => {
-  // Check Event Ownership
+const deleteEventFromDB = async (id: number, organizer_id: number) => {
+  // Check Event Exists
   const eventResult = await pool.query(
     `
-      SELECT id
+      SELECT id, organizer_id
       FROM events
-      WHERE id = $1 AND organizer_id = $2
+      WHERE id = $1
     `,
-    [id, organizer_id],
+    [id],
   );
 
   if (eventResult.rows.length === 0) {
-    throw new Error("Event not found or you are not the owner");
+    const error: any = new Error("Event not found");
+    error.statusCode = 404;
+    throw error;
+  }
+
+  // Check Event Ownership
+  if (Number(eventResult.rows[0].organizer_id) !== Number(organizer_id)) {
+    const error: any = new Error("You are not the owner of this event");
+    error.statusCode = 403;
+    throw error;
   }
 
   // Check Confirmed Bookings
@@ -178,7 +220,9 @@ const deleteEventFromDB = async (
   );
 
   if (bookingResult.rows.length > 0) {
-    throw new Error("Cannot delete event with confirmed bookings");
+    const error: any = new Error("Cannot delete event with confirmed bookings");
+    error.statusCode = 400;
+    throw error;
   }
 
   // Delete Event

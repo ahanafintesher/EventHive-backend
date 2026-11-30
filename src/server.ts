@@ -1,7 +1,11 @@
 import app from "./app";
 import pool from "./config/db";
-import config from "./config";
-import { createBookingsTables, createEventsTable, createUsersTable } from "./config/schema";
+import config from "./config/env";
+import {
+  createBookingsTables,
+  createEventsTable,
+  createUsersTable,
+} from "./config/schema";
 
 const startServer = async () => {
   try {

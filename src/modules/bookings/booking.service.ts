@@ -1,3 +1,4 @@
+
 import pool from "../../config/db";
 import type { ICreateBooking } from "./booking.interface";
 
@@ -7,7 +8,11 @@ const createBookingIntoDB = async (payload: ICreateBooking) => {
 
   // Validate tickets
   if (!Number.isInteger(tickets_booked) || tickets_booked <= 0) {
-    throw new Error("Tickets booked must be a positive integer");
+    const error: any = new Error(
+      "Tickets booked must be a positive integer",
+    );
+    error.statusCode = 400;
+    throw error;
   }
 
   const client = await pool.connect();
@@ -29,22 +34,34 @@ const createBookingIntoDB = async (payload: ICreateBooking) => {
     const event = eventResult.rows[0];
 
     if (!event) {
-      throw new Error("Event not found");
+      const error: any = new Error("Event not found");
+      error.statusCode = 404;
+      throw error;
     }
 
     // Prevent organizer from booking own event
-    if (event.organizer_id === attendee_id) {
-      throw new Error("Organizers cannot book their own events");
+    if (Number(event.organizer_id) === Number(attendee_id)) {
+      const error: any = new Error(
+        "Organizers cannot book their own events",
+      );
+      error.statusCode = 403;
+      throw error;
     }
 
     // Check event date
     if (new Date(event.date).getTime() <= Date.now()) {
-      throw new Error("Cannot book an event that has already passed");
+      const error: any = new Error(
+        "Cannot book an event that has already passed",
+      );
+      error.statusCode = 400;
+      throw error;
     }
 
     // Check available seats
     if (event.available_seats < tickets_booked) {
-      throw new Error("Insufficient available seats");
+      const error: any = new Error("Insufficient available seats");
+      error.statusCode = 400;
+      throw error;
     }
 
     // Decrease available seats
@@ -61,18 +78,18 @@ const createBookingIntoDB = async (payload: ICreateBooking) => {
     // Insert booking
     const bookingResult = await client.query(
       `
-    INSERT INTO bookings (
-      event_id,
-      attendee_id,
-      tickets_booked,
-      total_price,
-      status
-    )
-    SELECT id, $2, $3, price * ($3::integer), 'confirmed'
-    FROM events
-    WHERE id = $1
-    RETURNING *
-  `,
+        INSERT INTO bookings (
+          event_id,
+          attendee_id,
+          tickets_booked,
+          total_price,
+          status
+        )
+        SELECT id, $2, $3, price * ($3::integer), 'confirmed'
+        FROM events
+        WHERE id = $1
+        RETURNING *
+      `,
       [event_id, attendee_id, tickets_booked],
     );
 
@@ -135,20 +152,28 @@ const cancelBookingFromDB = async (id: number, attendee_id: number) => {
     const booking = bookingResult.rows[0];
 
     if (!booking) {
-      throw new Error("Booking not found");
+      const error: any = new Error("Booking not found");
+      error.statusCode = 404;
+      throw error;
     }
 
     // Check booking owner
-    if (booking.attendee_id !== attendee_id) {
-      throw new Error("You are not authorized to cancel this booking");
+    if (Number(booking.attendee_id) !== Number(attendee_id)) {
+      const error: any = new Error(
+        "You are not authorized to cancel this booking",
+      );
+      error.statusCode = 403;
+      throw error;
     }
 
     // Check booking status
     if (booking.status === "cancelled") {
-      throw new Error("Booking is already cancelled");
+      const error: any = new Error("Booking is already cancelled");
+      error.statusCode = 409;
+      throw error;
     }
 
-    // Find event and lock it
+    // Find and lock event
     const eventResult = await client.query(
       `
         SELECT *
@@ -161,9 +186,19 @@ const cancelBookingFromDB = async (id: number, attendee_id: number) => {
 
     const event = eventResult.rows[0];
 
+    if (!event) {
+      const error: any = new Error("Event not found");
+      error.statusCode = 404;
+      throw error;
+    }
+
     // Check event date
     if (new Date(event.date).getTime() <= Date.now()) {
-      throw new Error("Cannot cancel booking after event has started");
+      const error: any = new Error(
+        "Cannot cancel booking after event has started",
+      );
+      error.statusCode = 400;
+      throw error;
     }
 
     // Update booking status
@@ -200,5 +235,8 @@ const cancelBookingFromDB = async (id: number, attendee_id: number) => {
   }
 };
 
-
-export { createBookingIntoDB, getUserBookingsFromDB, cancelBookingFromDB };
+export {
+  createBookingIntoDB,
+  getUserBookingsFromDB,
+  cancelBookingFromDB,
+};

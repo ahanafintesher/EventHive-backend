@@ -1,38 +1,36 @@
-// signup
 
 import pool from "../../config/db";
 import bcrypt from "bcrypt";
 import type { ICreateUser, IUser } from "./user.interface";
 import generateToken from "../../utils/jwt";
+
+// Signup
 const signupUserIntoDB = async (payload: ICreateUser) => {
   const { name, email, password, role } = payload;
 
-  //   checking for duplicate email
-
+  // Check Duplicate Email
   const existingUser = await pool.query(
     `
-        SELECT id FROM users WHERE email = $1
-        `,
+      SELECT id FROM users WHERE email = $1
+    `,
     [email],
   );
 
   if (existingUser.rows.length > 0) {
-    throw new Error("Email already exists");
+    const error: any = new Error("Email already registered");
+    error.statusCode = 409;
+    throw error;
   }
 
-  //   hash password
-
+  // Hash Password
   const hashedPassword = await bcrypt.hash(password, 10);
 
-  //   insert new user
-
+  // Insert New User
   const result = await pool.query(
     `
-    INSERT INTO users (name, email, password, role)
-    VALUES ($1, $2, $3, $4)
-    RETURNING id, name, email, role, created_at, updated_at
-    
-    
+      INSERT INTO users (name, email, password, role)
+      VALUES ($1, $2, $3, $4)
+      RETURNING id, name, email, role, created_at, updated_at
     `,
     [name, email, hashedPassword, role ?? "attendee"],
   );
@@ -40,8 +38,7 @@ const signupUserIntoDB = async (payload: ICreateUser) => {
   return result.rows[0];
 };
 
-// login
-
+// Login
 const loginUserFromDB = async (payload: {
   email: string;
   password: string;
@@ -50,23 +47,26 @@ const loginUserFromDB = async (payload: {
 
   const result = await pool.query(
     `
-        SELECT * FROM users WHERE email = $1
-        `,
+      SELECT * FROM users WHERE email = $1
+    `,
     [email],
   );
 
   const user = result.rows[0] as IUser | undefined;
 
   if (!user) {
-    throw new Error("Invalid email or password");
+    const error: any = new Error("Invalid email or password");
+    error.statusCode = 401;
+    throw error;
   }
 
-  //   compare password
-
+  // Compare Password
   const isPasswordMatched = await bcrypt.compare(password, user.password);
 
   if (!isPasswordMatched) {
-    throw new Error("Invalid email or password");
+    const error: any = new Error("Invalid email or password");
+    error.statusCode = 401;
+    throw error;
   }
 
   const accessToken = generateToken({
