@@ -19,7 +19,11 @@ app.use("/api/v1/events", eventRouter);
 app.use("/api/v1/bookings", bookingRouter);
 
 app.get("/", (req, res) => {
-  res.send("EventHive API is running!");
+  res.status(200).json({
+    success: true,
+    message: "EventHive API is running successfully",
+    data: null,
+  });
 });
 // Global Error Handler
 app.use(globalErrorHandler);
