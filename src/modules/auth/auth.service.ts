@@ -39,6 +39,7 @@ const signupUserIntoDB = async (payload: ICreateUser) => {
 };
 
 // Login
+
 const loginUserFromDB = async (payload: {
   email: string;
   password: string;
@@ -61,7 +62,10 @@ const loginUserFromDB = async (payload: {
   }
 
   // Compare Password
-  const isPasswordMatched = await bcrypt.compare(password, user.password);
+  const isPasswordMatched = await bcrypt.compare(
+    password,
+    user.password,
+  );
 
   if (!isPasswordMatched) {
     const error: any = new Error("Invalid email or password");
@@ -69,12 +73,19 @@ const loginUserFromDB = async (payload: {
     throw error;
   }
 
+  // Generate Access Token
   const accessToken = generateToken({
     id: user.id,
     role: user.role,
   });
 
-  const { password: savedPassword, ...userWithoutPassword } = user;
+  // Select Required User Information
+  const userWithoutPassword = {
+    id: user.id,
+    name: user.name,
+    email: user.email,
+    role: user.role,
+  };
 
   return {
     token: accessToken,

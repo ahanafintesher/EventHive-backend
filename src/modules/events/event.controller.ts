@@ -295,7 +295,7 @@ const deleteEvent = async (
       statusCode: 200,
       success: true,
       message: "Event deleted successfully",
-      data: result,
+      data: null,
     });
   } catch (error) {
     next(error);
