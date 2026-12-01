@@ -46,8 +46,23 @@ const createEventIntoDB = async (payload: ICreateEvent) => {
   return result.rows[0];
 };
 
+
 // Get All Events
-const getAllEventsFromDB = async () => {
+const getAllEventsFromDB = async (search?: string) => {
+  if (search && search.trim()) {
+    const result = await pool.query(
+      `
+        SELECT * FROM events
+        WHERE title ILIKE $1
+        OR description ILIKE $1
+        ORDER BY created_at DESC
+      `,
+      [`%${search.trim()}%`],
+    );
+
+    return result.rows;
+  }
+
   const result = await pool.query(
     `
       SELECT * FROM events
@@ -57,6 +72,7 @@ const getAllEventsFromDB = async () => {
 
   return result.rows;
 };
+
 
 
 // get single event

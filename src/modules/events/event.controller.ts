@@ -90,6 +90,7 @@ const createEvent = async (
   }
 };
 
+
 // Get All Events Controller
 const getAllEvents = async (
   req: Request,
@@ -97,7 +98,9 @@ const getAllEvents = async (
   next: NextFunction,
 ) => {
   try {
-    const result = await getAllEventsFromDB();
+    const search = req.query.search as string | undefined;
+
+    const result = await getAllEventsFromDB(search);
 
     sendResponse(res, {
       statusCode: 200,
@@ -109,6 +112,7 @@ const getAllEvents = async (
     next(error);
   }
 };
+
 
 // Get Single Event Controller
 const getSingleEvent = async (
