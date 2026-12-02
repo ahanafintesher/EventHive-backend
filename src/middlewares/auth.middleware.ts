@@ -1,3 +1,4 @@
+
 import type { Request, Response, NextFunction } from "express";
 import jwt, { type JwtPayload } from "jsonwebtoken";
 import pool from "../config/db";
@@ -11,7 +12,7 @@ const auth = (...roles: UserRole[]) => {
       // 1. Check if the token exists
       const token = req.headers.authorization;
 
-      if (!token || !token.startsWith("Bearer ")) {
+      if (!token) {
         return sendResponse(res, {
           statusCode: 401,
           success: false,
@@ -19,10 +20,12 @@ const auth = (...roles: UserRole[]) => {
         });
       }
 
-      // 2. Verify Token
-      const accessToken = token.split(" ")[1];
+      // 2. Extract token (Bearer or raw token)
+      const accessToken = token.startsWith("Bearer ")
+        ? token.split(" ")[1]
+        : token;
 
-      if (!accessToken) {
+      if (!accessToken || accessToken.includes(" ")) {
         return sendResponse(res, {
           statusCode: 401,
           success: false,
@@ -30,9 +33,13 @@ const auth = (...roles: UserRole[]) => {
         });
       }
 
-      const decode = jwt.verify(accessToken, config.jwt_secret) as JwtPayload;
+      // 3. Verify Token
+      const decode = jwt.verify(
+        accessToken,
+        config.jwt_secret,
+      ) as JwtPayload;
 
-      // 3. Check if the user exists
+      // 4. Check if the user exists
       const result = await pool.query("SELECT * FROM users WHERE id = $1", [
         decode.id,
       ]);
@@ -47,7 +54,7 @@ const auth = (...roles: UserRole[]) => {
         });
       }
 
-      // 4. Check user role
+      // 5. Check user role
       if (roles.length && !roles.includes(user.role)) {
         return sendResponse(res, {
           statusCode: 403,
