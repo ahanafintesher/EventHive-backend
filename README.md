@@ -93,7 +93,7 @@ Create a `.env` file in the root directory and add the following variables:
 PORT=5000
 DATABASE_URL=your_postgresql_connection_string
 JWT_SECRET=your_jwt_secret
-JWT_EXPIRES_IN=1d
+
 ```
 
 Replace the placeholder values with your actual configuration.
