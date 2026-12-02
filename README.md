@@ -127,7 +127,7 @@ The application will run on the configured port.
 | PORT | Server port |
 | DATABASE_URL | PostgreSQL database connection string |
 | JWT_SECRET | Secret key used for signing JWT tokens |
-| JWT_EXPIRES_IN | JWT token expiration duration |
+
 
 **Important:** Never commit your actual `.env` file or database credentials to a public repository. Use `.env.example` to document the required variables.
 
